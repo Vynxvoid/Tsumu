@@ -1,0 +1,42 @@
+{
+  "name": "tsumu",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.15.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev:db": "docker compose up -d",
+    "dev:db:down": "docker compose down",
+    "db:generate": "pnpm --filter @tsumu/db db:generate",
+    "db:migrate": "pnpm --filter @tsumu/db db:migrate",
+    "db:seed": "pnpm --filter @tsumu/db db:seed",
+    "dev": "pnpm --filter @tsumu/api dev",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm -r --if-present test",
+    "test:unit": "pnpm --filter @tsumu/skill-format test && pnpm --filter @tsumu/domain test",
+    "test:integration": "pnpm --filter @tsumu/db test && pnpm --filter @tsumu/api test"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.34.0",
+    "@types/node": "24.3.0",
+    "eslint": "9.34.0",
+    "prettier": "3.6.2",
+    "tsx": "4.20.5",
+    "typescript": "5.9.2",
+    "typescript-eslint": "8.41.0",
+    "vitest": "3.2.4"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp",
+      "unrs-resolver"
+    ]
+  }
+}

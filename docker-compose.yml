@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17.6-alpine
+    container_name: tsumu-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tsumu
+      POSTGRES_PASSWORD: tsumu_dev_password
+      POSTGRES_DB: tsumu
+    ports:
+      - "5432:5432"
+    volumes:
+      - tsumu_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tsumu -d tsumu"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  tsumu_postgres_data:

@@ -1,0 +1,29 @@
+node_modules/
+dist/
+.vscode
+# Next.js
+.next/
+.next-types/
+out/
+build/
+.vercel/
+
+# TypeScript and build caches
+*.tsbuildinfo
+.turbo/
+
+# Environment files (keep the checked-in example)
+.env*
+!.env.example
+
+# Logs and test output
+*.log
+pnpm-debug.log*
+.DS_Store
+coverage/
+.vitest/
+test-results/
+playwright-report/
+
+# Local temporary data
+tmp-tsumu/
