@@ -1,24 +1,31 @@
+# Dependencies and package-manager state
 node_modules/
+.pnpm-store/
+
+# Build output and caches
 dist/
-.vscode
-# Next.js
+build/
 .next/
 .next-types/
 out/
-build/
 .vercel/
-
-# TypeScript and build caches
-*.tsbuildinfo
 .turbo/
+*.tsbuildinfo
+.eslintcache
 
-# Environment files (keep the checked-in example)
+# Local editor settings
+.vscode/
+
+# Environment files (keep the template)
 .env*
 !.env.example
 
-# Logs and test output
+# Logs, test output, and OS files
 *.log
 pnpm-debug.log*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 .DS_Store
 coverage/
 .vitest/

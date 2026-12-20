@@ -12,7 +12,7 @@ Implemented:
 - `packages/contracts`: shared Zod schemas/types.
 - `packages/db`: PostgreSQL schema, SQL migrations, seed data, DB integration tests.
 - `packages/domain`: framework-independent registry business logic.
-- `apps/api`: Next.js Route Handlers API for public read/search and admin registration/management.
+- `apps/web`: Next.js App Router application with minimal status home page, `/docs` OpenAPI page, and Route Handlers API under `/api/*`.
 
 Not implemented yet (Phase 2+): crawler/skills.sh ingestion, GitHub integration, community accounts, frontend marketplace, local SQLite library, CLI product, MCP server, agent adapters, embeddings/vector DB.
 
@@ -37,13 +37,13 @@ Edit `.env` if needed. For admin routes, set `TSUMU_ADMIN_API_KEY` to a long ran
 pnpm dev:db          # start PostgreSQL (Docker)
 pnpm db:migrate      # apply SQL migrations
 pnpm db:seed         # optional development seed data
-pnpm dev             # start API on http://127.0.0.1:4000
+pnpm dev             # start Next.js app on http://localhost:3000
 ```
 
 API docs:
 
-- Swagger UI: `http://127.0.0.1:4000/docs`
-- OpenAPI JSON: `http://127.0.0.1:4000/openapi.json`
+- Swagger UI: `http://localhost:3000/docs`
+- OpenAPI JSON: `http://localhost:3000/api/openapi.json`
 
 ## Quality checks
 
@@ -64,10 +64,11 @@ Tests:
 
 See `.env.example`. Key variables:
 
+- `PORT` - port for the Next.js server (default `3000`).
 - `DATABASE_URL` - PostgreSQL connection string.
-- `TSUMU_ADMIN_API_KEY` - Bearer token for `/v1/admin/*` (disabled when missing/placeholder).
-- `CORS_ORIGINS` - comma-separated allowlist.
+- `TSUMU_ADMIN_API_KEY` - Bearer token for `/api/v1/admin/*` (disabled when missing/placeholder).
 - `REQUEST_BODY_LIMIT_BYTES` - max request body size (default 1 MiB).
+- `LOG_LEVEL` - Pino log level (default `info`).
 
 ## Notes
 

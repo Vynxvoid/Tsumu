@@ -1,14 +1,14 @@
 # API (Phase 1)
 
-Base URL: `http://127.0.0.1:4000`
-Base path: `/v1`
+Base URL: `http://localhost:3000`
+Base path: `/api/v1`
 
 OpenAPI/Swagger UI: `/docs`  
-OpenAPI JSON: `/openapi.json`
+OpenAPI JSON: `/api/openapi.json` (generated from `@tsumu/contracts` Zod schemas)
 
 ## Authentication (admin)
 
-Admin endpoints (`/v1/admin/*`) require:
+Admin endpoints (`/api/v1/admin/*`) require:
 
 ```http
 Authorization: Bearer <TSUMU_ADMIN_API_KEY>
@@ -37,28 +37,28 @@ Common statuses: `400` invalid request/query/body, `401` unauthorized, `404` not
 
 ### Health
 
-- `GET /health/live` - process liveness (no DB dependency).
-- `GET /health/ready` - DB readiness (`503` when DB unavailable).
+- `GET /api/health/live` - process liveness (no DB dependency).
+- `GET /api/health/ready` - DB readiness (`503` when DB unavailable; `Cache-Control: no-store`).
 
 ### Public
 
-- `GET /v1/skills` - search/list published skills (public results are `published` + `deprecated` only).
+- `GET /api/v1/skills` - search/list published skills (public results are `published` + `deprecated` only).
   - Query: `q`, `tag` (repeatable or comma-separated), `namespace`, `source` (`skills_sh|github|community|manual|other`), `license`, `limit` (1-100, default 20), `cursor`.
   - Uses PostgreSQL full-text search over name+description when `q` is provided; cursor pagination (`page.has_more`, `page.next_cursor`).
-- `GET /v1/skills/:namespace/:slug` - skill detail (metadata, publisher, tags, sources, latest version). Hidden statuses return 404.
-- `GET /v1/skills/:namespace/:slug/versions` - version history (desc).
-- `GET /v1/skills/:namespace/:slug/sources` - active source references.
-- `GET /v1/tags` - tags with published-skill counts.
+- `GET /api/v1/skills/:namespace/:slug` - skill detail (metadata, publisher, tags, sources, latest version). Hidden statuses return 404.
+- `GET /api/v1/skills/:namespace/:slug/versions` - version history (desc).
+- `GET /api/v1/skills/:namespace/:slug/sources` - active source references.
+- `GET /api/v1/tags` - tags with published-skill counts.
 
 ### Admin (Bearer key)
 
-- `POST /v1/admin/skills` - register skill (creates draft). Body includes namespace/slug, normalized metadata, rawFrontmatter, publisher or publisherId, tags, sources[].
+- `POST /api/v1/admin/skills` - register skill (creates draft). Body includes namespace/slug, normalized metadata, rawFrontmatter, publisher or publisherId, tags, sources[].
   - Idempotent when same canonical + same source identity is re-submitted (returns existing, `created:false`).
   - Conflict (`409`) when canonical exists with a different source identity.
-- `POST /v1/admin/skills/:skillId/sources` - add source reference.
-- `POST /v1/admin/skills/:skillId/versions` - add version record.
-- `PATCH /v1/admin/skills/:skillId/status` - lifecycle transition (`draft|published|deprecated|quarantined|removed`).
-- `POST /v1/admin/skills/validate` - validate a `SKILL.md` payload (no fetch/exec).
+- `POST /api/v1/admin/skills/:skillId/sources` - add source reference.
+- `POST /api/v1/admin/skills/:skillId/versions` - add version record.
+- `PATCH /api/v1/admin/skills/:skillId/status` - lifecycle transition (`draft|published|deprecated|quarantined|removed`).
+- `POST /api/v1/admin/skills/validate` - validate a `SKILL.md` payload (no fetch/exec).
 
 ## Pagination
 
@@ -73,7 +73,7 @@ Pass `next_cursor` as `cursor` to fetch the next page. Ordering is deterministic
 ## Example: register + publish
 
 ```bash
-curl -X POST http://127.0.0.1:4000/v1/admin/skills \
+curl -X POST http://localhost:3000/api/v1/admin/skills \
   -H "Authorization: Bearer $TSUMU_ADMIN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -89,7 +89,7 @@ curl -X POST http://127.0.0.1:4000/v1/admin/skills \
 Then publish:
 
 ```bash
-curl -X PATCH http://127.0.0.1:4000/v1/admin/skills/<skillId>/status \
+curl -X PATCH http://localhost:3000/api/v1/admin/skills/<skillId>/status \
   -H "Authorization: Bearer $TSUMU_ADMIN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"status":"published"}'

@@ -10,7 +10,7 @@ Implemented:
 - `packages/contracts`: shared Zod schemas/types.
 - `packages/db`: PostgreSQL schema, SQL migrations, Drizzle client, seed.
 - `packages/domain`: framework-independent registry business logic.
-- `apps/api`: Next.js Route Handlers API (public + admin) with OpenAPI docs.
+- `apps/web`: Next.js App Router application (minimal status shell, `/docs` OpenAPI page, and Route Handlers under `/api/*`).
 
 Not implemented (Phase 2+): crawler/skills.sh ingestion, GitHub integration, community auth/accounts, frontend marketplace, local SQLite library, CLI product, MCP server, agent adapters, embeddings/vector DB, script execution/sandboxing, payments/reviews.
 
@@ -20,9 +20,12 @@ Not implemented (Phase 2+): crawler/skills.sh ingestion, GitHub integration, com
 Developer / API client
         |
         v
-Next.js Route Handlers (apps/api)
-  - /health/*  /v1/*  /docs
-  - Zod validation, admin key auth, CORS allowlist, rate limit, body limit
+Next.js App Router (apps/web)
+  - /  (minimal status page)
+  - /docs (Swagger UI)
+  - /api/health/*  /api/openapi.json  /api/v1/*
+  - Zod validation, OpenAPI 3.1 from Zod, admin key auth,
+    rate limit (process-local), bounded body reader, Pino logs
         |
         v
 Domain services (packages/domain)
@@ -63,14 +66,15 @@ Key rules:
 
 ### Public search
 
-`GET /v1/skills` -> validate query (Zod) -> `RegistryService.searchSkills()` -> PostgreSQL FTS (`websearch_to_tsquery` + `ts_rank_cd`) + filters/tags -> hydrate latest version/primary source/tags -> cursor-paginated JSON.
+`GET /api/v1/skills` -> validate query (Zod) -> `RegistryService.searchSkills()` -> PostgreSQL FTS (`websearch_to_tsquery` + `ts_rank_cd`) + filters/tags -> hydrate latest version/primary source/tags -> cursor-paginated JSON.
 
 ### Admin registration
 
-`POST /v1/admin/skills` (Bearer key) -> body size + Zod validation -> domain `registerSkill()` transaction -> upsert publisher/tags, insert skill (draft), insert sources -> 201 (or 200 idempotent existing).
+`POST /api/v1/admin/skills` (Bearer key) -> body size + Zod validation -> domain `registerSkill()` transaction -> upsert publisher/tags, insert skill (draft), insert sources -> 201 (or 200 idempotent existing).
 
-## Stack decision / deviation note
+## Operational notes
 
-The Phase 1 brief contained an internal inconsistency (most sections specified Fastify; step 8/tail references named Next.js Route Handlers). **This implementation uses Next.js App Router Route Handlers** per explicit instruction during execution. The contracts/domain/db/skill-format packages remain framework-independent so the transport can be swapped later if needed.
-
-Other noted deviation: the local environment provides Node v24 (Active LTS fallback) rather than Node 26; `engines` allows Node >=24 and behavior is compatible.
+- **CORS:** Disabled by default for same-origin Phase 1 usage.
+- **Rate limiting:** Process-local in-memory limiter suitable for local/single-instance Phase 1 development; distributed production enforcement belongs at the hosting gateway or a shared store.
+- **Server-only boundary:** `server-only` guards `apps/web/src/lib/service.ts` and `apps/web/src/lib/auth.ts`; Route Handlers declare `export const runtime = "nodejs"`.
+- **Node.js version:** Local environment provides Node v24 (Active LTS fallback) rather than Node 26; `engines` allows Node >=24.
