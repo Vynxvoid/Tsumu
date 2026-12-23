@@ -1,6 +1,10 @@
 import { createDb } from "./client.js";
 import { publishers, skillSources, skillTags, skillVersions, skills, tags } from "./schema.js";
 import { eq } from "drizzle-orm";
+import dotenv from "dotenv";
+import path from "node:path";
+
+dotenv.config({ path: path.resolve(process.cwd(), "../../.env") });
 
 async function main() {
   if (process.env.NODE_ENV === "production") {

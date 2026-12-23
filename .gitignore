@@ -16,9 +16,10 @@ out/
 # Local editor settings
 .vscode/
 
-# Environment files (keep the template)
-.env*
-!.env.example
+# Local environment files and secrets, including the example file
+.env
+.env.*
+.env.example
 
 # Logs, test output, and OS files
 *.log

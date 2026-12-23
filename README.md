@@ -1,77 +1,176 @@
-# Tsumu (Phase 1)
+# Tsumu
 
-Tsumu is a free, open-source, local-first Agent Skills ecosystem.
+**A foundation for discovering and managing Agent Skills.**
 
-This repository currently implements **Phase 1 only**: the central registry foundation and a reusable Agent Skills `SKILL.md` parser/validator.
+Tsumu Phase 1 is a central registry API for skill metadata and source references, plus a reusable TypeScript parser for Agent Skills `SKILL.md` files. It is designed as a local-first, open-source project: registry records point to skill sources, while a user's personal library is left for a later phase.
 
-## Phase 1 scope
+## Why Tsumu?
 
-Implemented:
+Agent Skills can come from multiple catalogs and repositories. Tsumu gives them a canonical registry identity, keeps their publisher and source provenance, records versions, and makes published entries searchable through a REST API. The parser validates the upstream `SKILL.md` format without fetching URLs or executing skill content.
 
-- `packages/skill-format`: safe parser/validator for Agent Skills `SKILL.md` frontmatter.
-- `packages/contracts`: shared Zod schemas/types.
-- `packages/db`: PostgreSQL schema, SQL migrations, seed data, DB integration tests.
-- `packages/domain`: framework-independent registry business logic.
-- `apps/web`: Next.js App Router application with minimal status home page, `/docs` OpenAPI page, and Route Handlers API under `/api/*`.
+## Features
 
-Not implemented yet (Phase 2+): crawler/skills.sh ingestion, GitHub integration, community accounts, frontend marketplace, local SQLite library, CLI product, MCP server, agent adapters, embeddings/vector DB.
+- Search public skills with PostgreSQL full-text search, filters, and cursor pagination.
+- Register skills, publishers, tags, source references, and versions through protected admin endpoints.
+- Manage lifecycle status while keeping drafts and hidden statuses out of public reads.
+- Parse and validate Agent Skills YAML frontmatter in a standalone package.
+- Explore the API through OpenAPI at `/docs`.
+- Run the registry locally with PostgreSQL in Docker Compose.
+
+**Phase 1 does not include** the full marketplace UI, crawler, GitHub API integration, user accounts, local SQLite library, CLI, MCP server, agent adapters, embeddings, or execution of skill scripts.
+
+## Tech stack
+
+- Next.js App Router, React, and TypeScript
+- pnpm workspaces
+- Zod contracts and YAML parsing
+- PostgreSQL, postgres.js, Drizzle ORM, and Drizzle Kit
+- Vitest, ESLint, Prettier, Pino, and dotenv
 
 ## Prerequisites
 
-- Node.js 24+ (Node 26 Active LTS preferred; this environment was validated on Node 24)
-- pnpm 10+
-- Docker (for local PostgreSQL)
+- Node.js 24 or later
+- pnpm 10 (the repository pins 10.15.0)
+- Docker with Docker Compose
 
-## Setup
+## Installation and setup
+
+Install dependencies from the repository root:
 
 ```bash
 pnpm install
-cp .env.example .env
 ```
 
-Edit `.env` if needed. For admin routes, set `TSUMU_ADMIN_API_KEY` to a long random secret (admin routes return `503` when not configured).
+Create a root `.env` file with local settings. `.env` is ignored by Git; do not commit it.
+
+```dotenv
+NODE_ENV=development
+PORT=3000
+LOG_LEVEL=info
+DATABASE_URL=postgres://tsumu:WRITE_DATABASE_PASSWORD@localhost:5432/tsumu
+TSUMU_ADMIN_API_KEY=replace-with-a-long-random-local-secret
+REQUEST_BODY_LIMIT_BYTES=1048576
+NEXT_TELEMETRY_DISABLED=1
+```
+
+The web app, migration command, seed command, and Drizzle config load the root `.env` with dotenv. Admin routes return `503 ADMIN_DISABLED` while the key is missing or still set to the placeholder. Use the same key in your admin request's Bearer header.
 
 ## Run locally
 
+Start PostgreSQL, apply migrations, optionally add synthetic development fixtures, and start Next.js:
+
 ```bash
-pnpm dev:db          # start PostgreSQL (Docker)
-pnpm db:migrate      # apply SQL migrations
-pnpm db:seed         # optional development seed data
-pnpm dev             # start Next.js app on http://localhost:3000
+pnpm dev:db
+pnpm db:migrate
+pnpm db:seed       # optional
+pnpm dev
 ```
 
-API docs:
+Open:
 
-- Swagger UI: `http://localhost:3000/docs`
-- OpenAPI JSON: `http://localhost:3000/api/openapi.json`
+- Home: <http://localhost:3000>
+- API reference: <http://localhost:3000/docs>
+- OpenAPI JSON: <http://localhost:3000/api/openapi.json>
+- Liveness: <http://localhost:3000/api/health/live>
+- Readiness: <http://localhost:3000/api/health/ready>
 
-## Quality checks
+PostgreSQL data persists in the named Docker volume `tsumu_postgres_data`. `pnpm dev:db:down` stops the service but retains the volume. Avoid `docker compose down -v` unless you intend to delete the database data. The seed command uses synthetic metadata and refuses to run when `NODE_ENV=production`.
+
+## API usage
+
+Base URL: `http://localhost:3000`. All registry routes use `/api/v1`.
+
+### Public endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/skills` | Search/list published and deprecated skills. Query options: `q`, `tag`, `namespace`, `source`, `license`, `limit`, `cursor`. |
+| `GET` | `/api/v1/skills/:namespace/:slug` | Read public skill metadata and attribution. |
+| `GET` | `/api/v1/skills/:namespace/:slug/versions` | Read version history. |
+| `GET` | `/api/v1/skills/:namespace/:slug/sources` | Read active source references. |
+| `GET` | `/api/v1/tags` | Read tags and public skill counts. |
+
+### Admin endpoints
+
+Send `Authorization: Bearer <TSUMU_ADMIN_API_KEY>` to all admin endpoints.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/v1/admin/skills` | Register skill metadata and one or more sources; new skills start as drafts. |
+| `POST` | `/api/v1/admin/skills/:skillId/sources` | Add a source reference. |
+| `POST` | `/api/v1/admin/skills/:skillId/versions` | Add a version record. |
+| `PATCH` | `/api/v1/admin/skills/:skillId/status` | Apply a valid lifecycle transition. |
+| `POST` | `/api/v1/admin/skills/validate` | Validate supplied `SKILL.md` text without fetching or executing it. |
+
+Example registration:
 
 ```bash
+curl -X POST http://localhost:3000/api/v1/admin/skills \
+  -H "Authorization: Bearer $TSUMU_ADMIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "namespace":"demo",
+    "slug":"hello-skill",
+    "metadata":{"name":"hello-skill","description":"A demo skill for registry testing."},
+    "publisher":{"slug":"demo","displayName":"Demo Publisher","publisherType":"community"},
+    "tags":["demo","testing"],
+    "sources":[{"provider":"manual","sourceUrl":"https://example.com/hello-skill","refType":"unknown","isPrimary":true}]
+  }'
+```
+
+This creates a draft. Publish it explicitly with `PATCH /api/v1/admin/skills/:skillId/status` and body `{"status":"published"}`. The static admin key is a bearer token, not a JWT. More request/response details and error codes are in [`docs/api.md`](docs/api.md).
+
+## Tests and quality checks
+
+Run the project's automated checks from the root:
+
+```bash
+pnpm test
 pnpm lint
 pnpm typecheck
 pnpm format:check
-pnpm test
 pnpm build
 ```
 
-Tests:
+Focused test commands:
 
-- `pnpm test:unit` runs skill-format + domain unit tests.
-- `pnpm test:integration` runs DB + API integration tests (requires PostgreSQL reachable via `DATABASE_URL`).
+```bash
+pnpm test:unit         # parser and domain unit suites
+pnpm test:integration  # DB and API integration suites; requires PostgreSQL
+```
 
-## Environment variables
+The API tests call exported Route Handler functions. They are not browser tests, and the integration suite should be run locally against PostgreSQL to verify database-backed behavior.
 
-See `.env.example`. Key variables:
+## Project layout
 
-- `PORT` - port for the Next.js server (default `3000`).
-- `DATABASE_URL` - PostgreSQL connection string.
-- `TSUMU_ADMIN_API_KEY` - Bearer token for `/api/v1/admin/*` (disabled when missing/placeholder).
-- `REQUEST_BODY_LIMIT_BYTES` - max request body size (default 1 MiB).
-- `LOG_LEVEL` - Pino log level (default `info`).
+```text
+apps/web/                 Next.js app and HTTP API
+packages/contracts/       Shared Zod schemas and types
+packages/skill-format/    Agent Skills SKILL.md parser/validator
+packages/domain/          Registry business rules and services
+packages/db/              Drizzle schema, migrations, seed, DB tests
+docs/                     Architecture, API, and parser docs
+examples/skills/          Valid and invalid parser examples
+```
 
-## Notes
+## Safety and data notes
 
-- The registry stores source metadata/references, not full skill package contents.
-- Skill parsing is data-only: it never fetches URLs and never executes scripts/instructions.
-- A declared license is preserved as metadata; it is not treated as license verification.
+- Source URLs are stored as references; Phase 1 does not fetch them.
+- The parser treats file content as data and never evaluates Markdown, HTML, scripts, or commands.
+- A declared license is preserved as metadata; it is not independently verified and does not prove redistribution permission.
+- Public endpoints expose only `published` and `deprecated` records.
+- Rate limiting is in-memory and process-local; production-wide enforcement needs a shared store or gateway.
+- User library storage and cached skill contents are future functionality; Phase 1 stores registry metadata, not complete skill packages.
+
+## Contributing
+
+Before proposing a change, read [`docs/architecture.md`](docs/architecture.md) and keep work within the stated phase scope. Run lint, type-check, formatting, tests, and build checks relevant to your change. Do not include `.env`, credentials, or third-party skill contents in contributions.
+
+## Credits and references
+
+- The `SKILL.md` parser follows the [Agent Skills specification](https://agentskills.io/specification).
+- API and data design details are documented in [`docs/api.md`](docs/api.md), [`docs/architecture.md`](docs/architecture.md), and [`docs/agent-skills-format.md`](docs/agent-skills-format.md).
+
+## License
+
+Tsumu is distributed under the [Apache License 2.0](LICENSE).

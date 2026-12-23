@@ -2,6 +2,9 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { createDb } from "./client.js";
+import dotenv from "dotenv";
+
+dotenv.config({ path: path.resolve(process.cwd(), "../../.env") });
 
 async function main() {
   const databaseUrl = process.env.DATABASE_URL;
