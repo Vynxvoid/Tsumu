@@ -212,17 +212,21 @@ describe("SkillResults pagination states", () => {
       />,
     );
 
-    expect(screen.getAllByRole("link", { name: "hello-skill-1" })).toHaveLength(1);
-    await user.click(screen.getByRole("button", { name: "Load more skills" }));
+    expect(screen.getAllByRole("link", { name: /hello-skill-1/ })).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Next" }));
 
     await waitFor(() =>
-      expect(screen.getAllByRole("link", { name: "hello-skill-2" })).toHaveLength(1),
+      expect(screen.getAllByRole("link", { name: /hello-skill-2/ })).toHaveLength(1),
     );
-    expect(screen.getAllByRole("link", { name: "hello-skill-1" })).toHaveLength(1);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect((fetchMock.mock.calls[0] as [string])[0]).toContain("limit=20&cursor=cursor-1");
-    expect(screen.queryByRole("button", { name: "Load more skills" })).toBeNull();
-    expect(screen.getByRole("status").textContent).toContain("2 skills shown");
+    expect(screen.getByRole("button", { name: "2" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("status").textContent).toContain("1 skill on page 2");
+
+    // Navigate back to cached page 1 without refetching
+    await user.click(screen.getByRole("button", { name: "1" }));
+    expect(screen.getAllByRole("link", { name: /hello-skill-1/ })).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("shows a retryable error instead of an empty state when loading more fails", async () => {
@@ -255,14 +259,14 @@ describe("SkillResults pagination states", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Load more skills" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("The registry is unavailable right now.");
-    expect(screen.getByRole("link", { name: "hello-skill-1" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /hello-skill-1/ })).toBeTruthy();
     expect(screen.queryByText("No public skills yet")).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(screen.getByRole("link", { name: "hello-skill-2" })).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.getByRole("link", { name: /hello-skill-2/ })).toBeTruthy());
   });
 
   it("renders an honest empty state for both unfiltered and filtered queries", () => {

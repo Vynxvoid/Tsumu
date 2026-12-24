@@ -2,6 +2,14 @@ import { sourceProviderSchema, tagSlugSchema, type SourceProvider } from "@tsumu
 
 export const SKILL_PAGE_LIMIT = 20;
 
+export const SORT_OPTIONS = [
+  { value: "stars", label: "GitHub stars" },
+  { value: "newest", label: "Newest" },
+  { value: "name", label: "Name (A-Z)" },
+] as const;
+
+export type ExploreSort = (typeof SORT_OPTIONS)[number]["value"];
+
 export const SOURCE_OPTIONS = [
   { value: "skills_sh", label: "skills.sh" },
   { value: "github", label: "GitHub" },
@@ -19,6 +27,7 @@ export type ExploreState = {
   namespace?: string;
   source?: SourceProvider;
   license?: string;
+  sort?: ExploreSort;
 };
 
 export type SkillListQuery = {
@@ -55,18 +64,26 @@ function parseTags(value: SearchParamValue): string[] {
   return [...new Set(tags)];
 }
 
+function parseSort(value: SearchParamValue): ExploreSort | undefined {
+  const first = firstString(value);
+  if (first === "stars" || first === "newest" || first === "name") return first;
+  return undefined;
+}
+
 export function parseExploreState(input: SearchParamsRecord): ExploreState {
   const q = cleanText(input.q, 200);
   const namespace = cleanText(input.namespace, 80);
   const license = cleanText(input.license, 255);
   const sourceValue = firstString(input.source);
   const parsedSource = sourceValue ? sourceProviderSchema.safeParse(sourceValue) : null;
+  const sort = parseSort(input.sort);
   return {
     tags: parseTags(input.tag),
     ...(q ? { q } : {}),
     ...(namespace ? { namespace } : {}),
     ...(parsedSource?.success ? { source: parsedSource.data } : {}),
     ...(license ? { license } : {}),
+    ...(sort ? { sort } : {}),
   };
 }
 
@@ -102,6 +119,7 @@ function appendExploreParams(params: URLSearchParams, state: ExploreState): void
   if (state.namespace) params.set("namespace", state.namespace);
   if (state.source) params.set("source", state.source);
   if (state.license) params.set("license", state.license);
+  if (state.sort && state.sort !== "stars") params.set("sort", state.sort);
 }
 
 export function buildExploreHref(state: ExploreState): string {

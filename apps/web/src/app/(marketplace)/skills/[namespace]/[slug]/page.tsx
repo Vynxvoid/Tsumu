@@ -23,7 +23,9 @@ import {
 import { RegistryNotFoundError, getPublicSkillDetail, getSkillPageData } from "@/lib/registry";
 import { canonicalAlternates } from "@/lib/site";
 import { TagLinks } from "@/components/skills/skill-list";
+import { SkillMdPanel } from "@/components/skills/skill-md-panel";
 import { ArrowLeftIcon, ExternalLinkIcon } from "@/components/ui/icons";
+import styles from "@/components/skills/skill-detail.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -64,7 +66,7 @@ export async function generateMetadata({ params }: DetailPageProps): Promise<Met
 
 function ExternalTextLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <a className="external-link" href={href} target="_blank" rel="noopener noreferrer">
+    <a className={styles.externalLink} href={href} target="_blank" rel="noopener noreferrer">
       <span>{children}</span>
       <ExternalLinkIcon />
       <span className="visually-hidden"> (opens in a new tab)</span>
@@ -74,7 +76,7 @@ function ExternalTextLink({ href, children }: { href: string; children: React.Re
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="fact-list__item">
+    <div className={styles.factItem}>
       <dt>{label}</dt>
       <dd>{children}</dd>
     </div>
@@ -83,12 +85,14 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 
 function SourcesSection({ sources }: { sources: PublicSkillDetail["sources"] }) {
   return (
-    <section className="detail-section" aria-labelledby="sources-heading">
-      <h2 id="sources-heading">Sources</h2>
+    <section className={styles.section} aria-labelledby="sources-heading">
+      <h2 id="sources-heading" className={styles.sectionTitle}>
+        Sources
+      </h2>
       {sources.length === 0 ? (
-        <p className="detail-empty">No active sources are listed for this skill.</p>
+        <p className={styles.empty}>No active sources are listed for this skill.</p>
       ) : (
-        <ol className="source-list">
+        <ol className={styles.recordList}>
           {sources.map((source) => (
             <SourceItem key={source.id} source={source} />
           ))}
@@ -105,16 +109,20 @@ function SourceItem({ source }: { source: PublicSkillDetailSource }) {
   const added = formatDate(source.created_at);
 
   return (
-    <li className="source-item">
+    <li className={styles.recordCard}>
       <article>
-        <div className="source-item__head">
-          <h3>{formatSourceProvider(source.provider)}</h3>
-          {source.is_primary ? <span className="badge badge--accent">Primary source</span> : null}
+        <div className={styles.recordHead}>
+          <h3 className={styles.recordTitle}>{formatSourceProvider(source.provider)}</h3>
+          {source.is_primary ? (
+            <span className={`${styles.badge} ${styles.badgeAccent}`}>Primary source</span>
+          ) : null}
         </div>
         {sourceUrl ? (
-          <ExternalTextLink href={sourceUrl}>{displayUrl(sourceUrl)}</ExternalTextLink>
+          <div style={{ marginBlock: "0.75rem" }}>
+            <ExternalTextLink href={sourceUrl}>{displayUrl(sourceUrl)}</ExternalTextLink>
+          </div>
         ) : null}
-        <dl className="detail-meta">
+        <dl className={styles.metaInline}>
           {repositoryUrl ? (
             <Fact label="Repository">
               <ExternalTextLink href={repositoryUrl}>{displayUrl(repositoryUrl)}</ExternalTextLink>
@@ -122,17 +130,19 @@ function SourceItem({ source }: { source: PublicSkillDetailSource }) {
           ) : null}
           {source.directory_path ? (
             <Fact label="Directory">
-              <code>{source.directory_path}</code>
+              <code className={styles.code}>{source.directory_path}</code>
             </Fact>
           ) : null}
           <Fact label="Reference">
-            {source.ref_type}
-            {source.ref_value ? (
-              <>
-                {" "}
-                <code>{source.ref_value}</code>
-              </>
-            ) : null}
+            <span>
+              {source.ref_type}
+              {source.ref_value ? (
+                <>
+                  {" "}
+                  <code className={styles.code}>{source.ref_value}</code>
+                </>
+              ) : null}
+            </span>
           </Fact>
           {lastSeen ? (
             <Fact label="Last seen">
@@ -158,12 +168,14 @@ function VersionsSection({
   sources: PublicSkillDetail["sources"];
 }) {
   return (
-    <section className="detail-section" aria-labelledby="versions-heading">
-      <h2 id="versions-heading">Versions</h2>
+    <section className={styles.section} aria-labelledby="versions-heading">
+      <h2 id="versions-heading" className={styles.sectionTitle}>
+        Versions
+      </h2>
       {versions.length === 0 ? (
-        <p className="detail-empty">No versions are listed for this skill.</p>
+        <p className={styles.empty}>No versions are listed for this skill.</p>
       ) : (
-        <ol className="version-list">
+        <ol className={styles.recordList}>
           {versions.map((version) => (
             <VersionItem key={version.id} version={version} sources={sources} />
           ))}
@@ -187,23 +199,27 @@ function VersionItem({
   const manifestKeys = Object.keys(version.manifest);
 
   return (
-    <li className="version-item">
+    <li className={styles.recordCard}>
       <article>
-        <div className="version-item__head">
-          <h3 className="mono">{version.version_label}</h3>
-          {version.is_immutable ? <span className="badge badge--accent">Immutable</span> : null}
+        <div className={styles.recordHead}>
+          <h3 className={styles.recordTitle}>{version.version_label}</h3>
+          {version.is_immutable ? (
+            <span className={`${styles.badge} ${styles.badgeAccent}`}>Immutable</span>
+          ) : null}
         </div>
-        <dl className="detail-meta">
+        <dl className={styles.metaInline}>
           <Fact label="Kind">{formatVersionKind(version.version_kind)}</Fact>
           {linkedSource ? (
             <Fact label="Source">
-              {formatSourceProvider(linkedSource.provider)}
-              {linkedSource.directory_path ? (
-                <>
-                  {" "}
-                  <code>{linkedSource.directory_path}</code>
-                </>
-              ) : null}
+              <span>
+                {formatSourceProvider(linkedSource.provider)}
+                {linkedSource.directory_path ? (
+                  <>
+                    {" "}
+                    <code className={styles.code}>{linkedSource.directory_path}</code>
+                  </>
+                ) : null}
+              </span>
             </Fact>
           ) : null}
           {created ? (
@@ -213,23 +229,23 @@ function VersionItem({
           ) : null}
           {version.source_commit_sha ? (
             <Fact label="Commit SHA">
-              <code className="hash">{version.source_commit_sha}</code>
+              <code className={styles.code}>{version.source_commit_sha}</code>
             </Fact>
           ) : null}
           {version.content_sha256 ? (
             <Fact label="Content SHA-256">
-              <code className="hash">{version.content_sha256}</code>
+              <code className={styles.code}>{version.content_sha256}</code>
             </Fact>
           ) : null}
         </dl>
         {version.release_notes ? (
-          <div className="release-notes">
-            <h4>Release notes</h4>
-            <p>{version.release_notes}</p>
+          <div className={styles.notes}>
+            <h4 className={styles.notesTitle}>Release notes</h4>
+            <p className={styles.notesBody}>{version.release_notes}</p>
           </div>
         ) : null}
         {manifestKeys.length > 0 ? (
-          <details className="manifest">
+          <details className={styles.manifest}>
             <summary>Manifest</summary>
             <pre>{JSON.stringify(version.manifest, null, 2)}</pre>
           </details>
@@ -244,24 +260,28 @@ function MetadataSection({ skill }: { skill: PublicSkillDetail }) {
   const hasAny = Boolean(skill.compatibility || skill.allowed_tools || entries.length > 0);
 
   return (
-    <section className="detail-section" aria-labelledby="metadata-heading">
-      <h2 id="metadata-heading">Declared metadata</h2>
+    <section className={styles.section} aria-labelledby="metadata-heading">
+      <h2 id="metadata-heading" className={styles.sectionTitle}>
+        Declared metadata
+      </h2>
       {!hasAny ? (
-        <p className="detail-empty">No additional metadata is declared for this skill.</p>
+        <p className={styles.empty}>No additional metadata is declared for this skill.</p>
       ) : (
-        <dl className="detail-meta">
-          {skill.compatibility ? <Fact label="Compatibility">{skill.compatibility}</Fact> : null}
-          {entries.map(([key, value]) => (
-            <Fact key={key} label={key}>
-              <span className="detail-text-value">{value}</span>
-            </Fact>
-          ))}
-          {skill.allowed_tools ? (
-            <Fact label="Allowed tools">
-              <pre className="code-block">{skill.allowed_tools}</pre>
-            </Fact>
-          ) : null}
-        </dl>
+        <div className={styles.metaBox}>
+          <dl className={styles.metaInline}>
+            {skill.compatibility ? <Fact label="Compatibility">{skill.compatibility}</Fact> : null}
+            {entries.map(([key, value]) => (
+              <Fact key={key} label={key}>
+                <span>{value}</span>
+              </Fact>
+            ))}
+            {skill.allowed_tools ? (
+              <Fact label="Allowed tools">
+                <pre className={styles.codeBlock}>{skill.allowed_tools}</pre>
+              </Fact>
+            ) : null}
+          </dl>
+        </div>
       )}
     </section>
   );
@@ -291,39 +311,48 @@ export default async function SkillDetailPage({ params, searchParams }: DetailPa
   const statusLabel = skill.status === "deprecated" ? "Deprecated" : "Published";
 
   return (
-    <div className="detail-page">
+    <div className={styles.page}>
       <div className="container">
-        <header className="detail-head">
-          <Link className="back-link" href={backHref}>
-            <ArrowLeftIcon />
-            <span>{backLabel}</span>
-          </Link>
+        <Link className={styles.backLink} href={backHref}>
+          <ArrowLeftIcon />
+          <span>{backLabel}</span>
+        </Link>
 
-          <div className="detail-head__main">
-            <p className="detail-identity mono">
+        <header className={styles.head}>
+          <div className={styles.headMain}>
+            <p className={styles.identity}>
               {skill.namespace}/{skill.slug}
             </p>
-            <div className="detail-title-row">
-              <h1>{skill.name}</h1>
+            <div className={styles.titleRow}>
+              <h1 className={styles.title}>{skill.name}</h1>
               {skill.status === "deprecated" ? (
-                <span className="badge badge--warning">Deprecated</span>
+                <span className={`${styles.badge} ${styles.badgeWarning}`}>Deprecated</span>
               ) : null}
             </div>
-            <p className="detail-description">{skill.description}</p>
+            <p className={styles.description}>{skill.description}</p>
             <TagLinks tags={skill.tags} ariaLabel="Skill tags" />
+            <SkillMdPanel
+              name={skill.name}
+              description={skill.description}
+              licenseDeclared={skill.license_declared}
+              compatibility={skill.compatibility}
+              allowedTools={skill.allowed_tools}
+              metadata={skill.metadata}
+              rawFrontmatter={skill.raw_frontmatter}
+            />
           </div>
 
-          <aside className="detail-aside" aria-labelledby="registry-details-heading">
-            <h2 id="registry-details-heading">Registry details</h2>
-            <dl className="fact-list">
-              <Fact label="Namespace">
-                <span className="mono">{skill.namespace}</span>
-              </Fact>
+          <aside className={styles.aside} aria-labelledby="registry-details-heading">
+            <h2 id="registry-details-heading" className={styles.asideTitle}>
+              Registry details
+            </h2>
+            <dl className={styles.factList}>
+              <Fact label="Namespace">{skill.namespace}</Fact>
               <Fact label="Publisher">
                 {skill.publisher ? (
                   <>
                     <span>{skill.publisher.display_name}</span>
-                    <span className="fact-list__sub">
+                    <span className={styles.factSub}>
                       {formatPublisherType(skill.publisher.publisher_type)}
                     </span>
                   </>
@@ -340,18 +369,18 @@ export default async function SkillDetailPage({ params, searchParams }: DetailPa
               ) : null}
               <Fact label="Status">{statusLabel}</Fact>
               <Fact label="Declared license">
-                {skill.license_declared ?? "Not declared"}
+                <span>{skill.license_declared ?? "Not declared"}</span>
                 {skill.license_declared ? (
-                  <span className="fact-list__note">
+                  <span className={styles.factNote}>
                     Declared metadata. Tsumu has not independently verified this license.
                   </span>
                 ) : null}
               </Fact>
               {skill.latest_version ? (
                 <Fact label="Latest version">
-                  <span className="mono">{skill.latest_version.version_label}</span>
+                  <span>{skill.latest_version.version_label}</span>
                   {latestVersionCreated ? (
-                    <span className="fact-list__sub">
+                    <span className={styles.factSub}>
                       Added{" "}
                       <time dateTime={skill.latest_version.created_at}>{latestVersionCreated}</time>
                     </span>
@@ -377,7 +406,7 @@ export default async function SkillDetailPage({ params, searchParams }: DetailPa
           </aside>
         </header>
 
-        <div className="detail-sections">
+        <div className={styles.sections}>
           <MetadataSection skill={skill} />
           <SourcesSection sources={skill.sources} />
           <VersionsSection versions={versions} sources={skill.sources} />

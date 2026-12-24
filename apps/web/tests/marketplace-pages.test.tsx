@@ -261,7 +261,7 @@ describe("Explore page", () => {
     expect(
       screen.getByRole("link", { name: "Remove tag filter testing" }).getAttribute("href"),
     ).toBe("/explore?q=hello&tag=nextjs&namespace=acme&source=github&license=MIT");
-    expect(screen.getByRole("link", { name: "hello-skill" }).getAttribute("href")).toContain(
+    expect(screen.getByRole("link", { name: /hello-skill/ }).getAttribute("href")).toContain(
       "/skills/acme/hello-skill?from=",
     );
   });
@@ -281,7 +281,7 @@ describe("Explore page", () => {
 
     render(await ExplorePage({ searchParams: Promise.resolve({}) }));
 
-    expect(screen.getByRole("link", { name: "hello-skill" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /hello-skill/ })).toBeTruthy();
     expect(screen.getByText(/Tags are unavailable right now/)).toBeTruthy();
   });
 });
@@ -308,7 +308,7 @@ describe("Skill detail page", () => {
       screen.getByText(/Declared metadata. Tsumu has not independently verified/),
     ).toBeTruthy();
     expect(screen.getByText("Declared metadata")).toBeTruthy();
-    expect(screen.getByText("category")).toBeTruthy();
+    expect(screen.getAllByText("category").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("testing", { selector: "dd span" })).toBeTruthy();
     expect(screen.getByText("Sources")).toBeTruthy();
     expect(screen.getByText("Primary source")).toBeTruthy();

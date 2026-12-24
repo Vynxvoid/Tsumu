@@ -1199,7 +1199,18 @@ svg {
 }
 
 .filters__panel.is-collapsed {
-  display: none;
+  display: grid;
+}
+
+@media (max-width: 64rem) {
+  .filters__toggle {
+    display: inline-flex;
+    width: 100%;
+  }
+
+  .filters__panel.is-collapsed {
+    display: none;
+  }
 }
 
 .filters__head {

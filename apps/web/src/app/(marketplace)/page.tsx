@@ -267,7 +267,7 @@ export default async function HomePage() {
               <Link className={styles.secondaryBtn} href="/explore">
                 Explore skills
               </Link>
-              <Link className={styles.secondaryBtn} href="/docs#mcp">
+              <Link className={styles.secondaryBtn} href="/docs">
                 Connect MCP
               </Link>
             </div>
@@ -437,10 +437,14 @@ export default async function HomePage() {
           <div className={styles.sectionHead}>
             <div>
               <h2 id="home-diff-title" className={styles.sectionTitle}>
-                Reference-first provenance
+                <TextDecode text="Reference-first provenance" durationMs={2000} playOnView />
               </h2>
               <p className={styles.sectionLead}>
-                # Unified diff comparing scattered skill links with the Tsumu registry model.
+                <TextDecode
+                  text="# Unified diff comparing scattered skill links with the Tsumu registry model."
+                  durationMs={2000}
+                  playOnView
+                />
               </p>
             </div>
           </div>
@@ -460,7 +464,9 @@ export default async function HomePage() {
                   <span className={styles.diffSign} aria-hidden="true">
                     {row.kind === "add" ? "+" : "-"}
                   </span>
-                  <span className={styles.diffText}>{row.text}</span>
+                  <span className={styles.diffText}>
+                    <TextDecode text={row.text} durationMs={2000} playOnView />
+                  </span>
                 </li>
               ))}
             </ol>

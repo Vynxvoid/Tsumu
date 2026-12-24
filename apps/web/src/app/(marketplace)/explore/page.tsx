@@ -12,6 +12,7 @@ import { ActiveFilters } from "@/components/explore/active-filters";
 import { ExploreFiltersForm } from "@/components/explore/explore-filters-form";
 import { ExploreSearchForm } from "@/components/explore/explore-search-form";
 import { SkillResults } from "@/components/explore/skill-results";
+import styles from "@/components/explore/explore.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -44,42 +45,45 @@ export default async function ExplorePage({
   const tagsUnavailable = tagsResult.status === "rejected";
 
   return (
-    <>
-      <div className="container explore-head">
-        <header className="page-head">
-          <h1>Explore skills</h1>
-          <p>Search public skill metadata, sources, and versions.</p>
-        </header>
-      </div>
-
-      <div className="container explore-body">
-        <ExploreSearchForm key={`search-${fromHref}`} state={state} />
-
-        <div className="explore-layout">
-          <aside className="explore-sidebar" aria-label="Skill filters">
-            <ExploreFiltersForm
-              key={`filters-${fromHref}`}
-              state={state}
-              tags={tags}
-              tagsUnavailable={tagsUnavailable}
-            />
-          </aside>
-
-          <section className="explore-results" aria-labelledby="explore-results-heading">
-            <h2 className="visually-hidden" id="explore-results-heading">
-              Skill results
-            </h2>
-            <ActiveFilters state={state} />
-            <SkillResults
-              key={`results-${fromHref}`}
-              initialResponse={skillsResult.value}
-              query={query}
-              state={state}
-              fromHref={fromHref}
-            />
-          </section>
+    <div className={styles.workbench}>
+      <div className={styles.headerBar}>
+        <div className={`container ${styles.headerInner}`}>
+          <header className={styles.titleBlock}>
+            <h1 className={styles.title}>Explore skills</h1>
+            <p className={styles.subtitle}>
+              # 20 skills per page. Search metadata, sources, and versions.
+            </p>
+          </header>
+          <div className={styles.searchWrap}>
+            <ExploreSearchForm key={`search-${fromHref}`} state={state} />
+          </div>
         </div>
       </div>
-    </>
+
+      <div className={styles.shell}>
+        <aside className={styles.sidebar} aria-label="Skill filters">
+          <ExploreFiltersForm
+            key={`filters-${fromHref}`}
+            state={state}
+            tags={tags}
+            tagsUnavailable={tagsUnavailable}
+          />
+        </aside>
+
+        <section className={styles.main} aria-labelledby="explore-results-heading">
+          <h2 className="visually-hidden" id="explore-results-heading">
+            Skill results
+          </h2>
+          <ActiveFilters state={state} />
+          <SkillResults
+            key={`results-${fromHref}`}
+            initialResponse={skillsResult.value}
+            query={query}
+            state={state}
+            fromHref={fromHref}
+          />
+        </section>
+      </div>
+    </div>
   );
 }

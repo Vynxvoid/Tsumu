@@ -25,7 +25,7 @@ export function SiteHeader() {
             itemScope
             itemType="https://schema.org/SiteNavigationElement"
           >
-            <Link href="/docs#mcp" itemProp="url">
+            <Link href="/docs" itemProp="url">
               <span itemProp="name">Connect MCP</span>
             </Link>
             <Link href="/explore" itemProp="url">
