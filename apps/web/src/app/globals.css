@@ -360,9 +360,27 @@ svg {
 
 .site-header__inner {
   display: flex;
+  flex-wrap: wrap;
   min-height: 4.5rem;
   align-items: center;
-  gap: var(--space-md);
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
+  padding-block: var(--space-xs);
+}
+
+.site-header__left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-lg);
+  min-width: 0;
+}
+
+.site-header__right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-shrink: 0;
 }
 
 .wordmark {
@@ -375,10 +393,6 @@ svg {
   letter-spacing: var(--letter-spacing);
   color: var(--foreground);
   white-space: nowrap;
-}
-
-.site-header .wordmark {
-  margin-right: auto;
 }
 
 .site-nav {
@@ -402,6 +416,71 @@ svg {
 
 .site-nav a:focus-visible {
   outline-offset: -2px;
+}
+
+.theme-toggle,
+.site-header__github {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  height: 2.5rem;
+  padding-inline: var(--space-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--card);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out),
+    background-color var(--dur-micro) var(--ease-out);
+}
+
+.theme-toggle:hover,
+.site-header__github:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--accent);
+}
+
+.theme-toggle:focus-visible,
+.site-header__github:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.theme-toggle__icon {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1rem;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle,
+  .site-header__github {
+    transition: none;
+  }
 }
 
 .theme-control {

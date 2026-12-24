@@ -31,6 +31,58 @@
   align-items: center;
 }
 
+.desktopBg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.mobileTide {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--background);
+}
+
+.tideLayer1,
+.tideLayer2,
+.tideLayer3 {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  border-top: 1px solid var(--border);
+  transform-origin: center;
+}
+
+.tideLayer1 {
+  top: 52%;
+  bottom: -15%;
+  background-color: var(--muted);
+  border-radius: 48% 52% 0 0 / 18% 22% 0 0;
+  opacity: 0.72;
+}
+
+.tideLayer2 {
+  top: 66%;
+  bottom: -15%;
+  background-color: var(--accent);
+  border-color: var(--primary);
+  border-radius: 54% 46% 0 0 / 24% 18% 0 0;
+  opacity: 0.55;
+}
+
+.tideLayer3 {
+  top: 81%;
+  bottom: -15%;
+  background-color: var(--primary);
+  border-color: var(--primary);
+  border-radius: 44% 56% 0 0 / 28% 22% 0 0;
+  opacity: 0.16;
+}
+
 .heroCopy {
   min-width: 0;
   display: flex;
@@ -57,6 +109,41 @@
   line-height: 1.6;
   color: var(--muted-foreground);
   max-width: 44ch;
+}
+
+.cmdWell {
+  display: flex;
+  flex-direction: column;
+  max-width: 34rem;
+  border: 1px solid var(--border);
+  background-color: var(--card);
+}
+
+.cmdMeta {
+  padding: var(--space-2xs) var(--space-md);
+  background-color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.cmdNote {
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.cmdRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  overflow-x: auto;
+}
+
+.cmdCode {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--foreground);
+  white-space: nowrap;
 }
 
 .searchForm {
@@ -410,6 +497,13 @@
   border-bottom: 0;
 }
 
+@media (min-width: 64.0625rem) {
+  .sectionCompact {
+    min-height: auto;
+    padding-block: var(--space-3xl);
+  }
+}
+
 .sectionHead {
   display: flex;
   flex-wrap: wrap;
@@ -437,6 +531,157 @@
   line-height: 1.65;
   color: var(--muted-foreground);
   max-width: 62ch;
+}
+
+/* Terminal Figures Section */
+
+.figuresHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-xl);
+  align-items: center;
+  margin-bottom: var(--space-2xl);
+}
+
+.figuresTitle {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: clamp(2rem, 3.8vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--foreground);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.figuresSub {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  line-height: 1.6;
+  color: var(--muted-foreground);
+  max-width: 34ch;
+  justify-self: end;
+}
+
+.figuresGrid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.figureCell {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-xl);
+  padding: var(--space-2xl) var(--space-lg);
+  border-right: 1px solid var(--border);
+  min-width: 0;
+}
+
+.figureCell:last-child {
+  border-right: 0;
+}
+
+.figureValue {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: clamp(3.5rem, 6.5vw, 6.25rem);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.figureValueAccent {
+  color: var(--primary);
+}
+
+.figureComment {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  overflow-wrap: break-word;
+}
+
+/* Number Odometer */
+
+.odometer {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.odometerSlot {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.odometerReel {
+  display: flex;
+  flex-direction: column;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.odometerDigit {
+  display: block;
+  height: 1em;
+  line-height: 1;
+}
+
+@media (max-width: 64rem) {
+  .figuresHead {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
+  }
+
+  .figuresSub {
+    justify-self: start;
+  }
+
+  .figuresGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .figureCell:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .figureCell:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 42rem) {
+  .figuresGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .figureCell {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    padding: var(--space-xl) 0;
+  }
+
+  .figureCell:last-child {
+    border-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .odometerReel {
+    transition: none;
+  }
 }
 
 /* Tag Filter Strip — Square Terminal Chips */
@@ -577,6 +822,195 @@
   color: var(--muted-foreground);
 }
 
+/* How to Use Steps — Terminal × Violet Dusk */
+
+.howToSection {
+  position: relative;
+  overflow: hidden;
+}
+
+.howToInner {
+  position: relative;
+  z-index: 1;
+}
+
+.mobileMeshGlow {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--background);
+}
+
+.meshOrb1,
+.meshOrb2,
+.meshOrb3 {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  will-change: transform;
+}
+
+.meshOrb1 {
+  width: 24rem;
+  height: 24rem;
+  top: -6rem;
+  left: -6rem;
+  background-color: var(--primary);
+  opacity: 0.28;
+  animation: meshDriftA 14s var(--ease-in-out) infinite alternate;
+}
+
+.meshOrb2 {
+  width: 28rem;
+  height: 28rem;
+  bottom: -8rem;
+  right: -8rem;
+  background-color: var(--primary);
+  opacity: 0.22;
+  animation: meshDriftB 18s var(--ease-in-out) infinite alternate;
+}
+
+.meshOrb3 {
+  width: 20rem;
+  height: 20rem;
+  top: 40%;
+  left: 35%;
+  background-color: var(--accent);
+  opacity: 0.6;
+  animation: meshDriftC 16s var(--ease-in-out) infinite alternate;
+}
+
+@keyframes meshDriftA {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(4rem, 5rem, 0) scale(1.15);
+  }
+}
+
+@keyframes meshDriftB {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.05);
+  }
+  100% {
+    transform: translate3d(-4rem, -4rem, 0) scale(0.92);
+  }
+}
+
+@keyframes meshDriftC {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.95);
+  }
+  100% {
+    transform: translate3d(-3rem, 3rem, 0) scale(1.12);
+  }
+}
+
+@media (max-width: 64rem) {
+  .mobileMeshGlow {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meshOrb1,
+  .meshOrb2,
+  .meshOrb3 {
+    animation: none;
+  }
+}
+
+.stepsList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  background-color: var(--card);
+}
+
+.stepRow {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: var(--space-lg);
+  padding: var(--space-xl);
+  border-bottom: 1px solid var(--border);
+  align-items: start;
+  transition: background-color var(--dur-micro) steps(1);
+}
+
+.stepRow:last-child {
+  border-bottom: 0;
+}
+
+.stepRow:hover {
+  background-color: var(--accent);
+}
+
+.stepBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  font-weight: 700;
+  border-radius: 0;
+  flex-shrink: 0;
+}
+
+.stepContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.stepStage {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--primary);
+}
+
+.stepTitle {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--foreground);
+  overflow-wrap: break-word;
+}
+
+.stepBody {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.65;
+  color: var(--muted-foreground);
+  max-width: 62ch;
+}
+
+@media (max-width: 42rem) {
+  .stepRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
+    padding: var(--space-lg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepRow {
+    transition: none;
+  }
+}
+
 /* Unified Diff — Provenance Comparison (single Violet Dusk hue ramp) */
 
 .diff {
@@ -690,6 +1124,15 @@
 }
 
 @media (max-width: 64rem) {
+  .desktopBg,
+  .heroGlyph {
+    display: none;
+  }
+
+  .mobileTide {
+    display: block;
+  }
+
   .heroInner {
     grid-template-columns: minmax(0, 1fr);
   }

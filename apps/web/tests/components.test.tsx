@@ -96,48 +96,49 @@ beforeEach(() => {
 });
 
 describe("ThemeControl", () => {
-  it("applies and persists light, dark, and system preferences", async () => {
+  it("starts on system default, toggles between light and dark without persisting", async () => {
     const user = userEvent.setup();
     const { unmount } = render(<ThemeControl />);
 
-    const systemRadio = screen.getByRole("radio", { name: "System" });
-    await waitFor(() => expect((systemRadio as HTMLInputElement).checked).toBe(true));
+    const toggle = screen.getByRole("button", { name: "Switch to dark mode" });
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe("light"));
 
-    await user.click(screen.getByRole("radio", { name: "Dark" }));
-    expect(document.documentElement.dataset.theme === "dark").toBe(true);
+    await user.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe("dark");
     expect(document.documentElement.style.colorScheme).toBe("dark");
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
 
-    await user.click(screen.getByRole("radio", { name: "Light" }));
-    expect(document.documentElement.dataset.theme === "dark").toBe(false);
+    await user.click(screen.getByRole("button", { name: "Switch to light mode" }));
+    expect(document.documentElement.dataset.theme).toBe("light");
     expect(document.documentElement.style.colorScheme).toBe("light");
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
 
+    // Next time the app opens, it returns to the system default (dark in this mock).
+    mockMatchMedia(true);
     unmount();
     render(<ThemeControl />);
-    await waitFor(() =>
-      expect((screen.getByRole("radio", { name: "Light" }) as HTMLInputElement).checked).toBe(true),
-    );
-    expect(document.documentElement.dataset.theme === "dark").toBe(false);
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe("dark"));
+    expect(document.documentElement.style.colorScheme).toBe("dark");
   });
 
-  it("supports system preference changes while System is selected", async () => {
+  it("follows system preference changes before a manual toggle", async () => {
     const { listeners, mediaQueryList } = mockMatchMedia(false);
     render(<ThemeControl />);
-    await waitFor(() => expect(document.documentElement.dataset.theme === "dark").toBe(false));
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe("light"));
 
     mediaQueryList.matches = true;
     for (const listener of listeners) {
       listener({ matches: true } as MediaQueryListEvent);
     }
-    expect(document.documentElement.dataset.theme === "dark").toBe(true);
+    expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
-  it("runs the pre-paint theme script safely", () => {
+  it("runs the pre-paint theme script using the system default", () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, "dark");
+    mockMatchMedia(false);
     new Function(THEME_INIT_SCRIPT)();
-    expect(document.documentElement.dataset.theme === "dark").toBe(true);
-    expect(document.documentElement.style.colorScheme).toBe("dark");
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.style.colorScheme).toBe("light");
   });
 });
 

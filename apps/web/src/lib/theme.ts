@@ -20,6 +20,5 @@ export function applyResolvedTheme(resolved: ResolvedTheme): void {
   document.documentElement.style.colorScheme = resolved;
 }
 
-export const THEME_INIT_SCRIPT = `(function(){var p="system";try{p=localStorage.getItem(${JSON.stringify(
-  THEME_STORAGE_KEY,
-)})||"system"}catch(e){}if(p!=="light"&&p!=="dark")p="system";var d=p==="dark"||(p==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.dataset.theme=d?"dark":"light";r.style.colorScheme=d?"dark":"light"})();`;
+// Always initialize from the system default; manual toggles apply to the current session only.
+export const THEME_INIT_SCRIPT = `(function(){var d=Boolean(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.dataset.theme=d?"dark":"light";r.style.colorScheme=d?"dark":"light"})();`;

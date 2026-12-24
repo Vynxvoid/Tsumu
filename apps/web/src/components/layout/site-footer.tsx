@@ -19,7 +19,6 @@ export function SiteFooter() {
           <p>A registry for discovering Agent Skills metadata, sources, and versions.</p>
         </div>
         <nav className="site-footer__nav" aria-label="Footer">
-          <Link href="/explore">Explore skills</Link>
           <Link href="/docs">API reference</Link>
           <a href="/api/openapi.json">OpenAPI JSON</a>
         </nav>

@@ -1,0 +1,29 @@
+# Tsumu
+
+> Tsumu (積む) is a free, open-source, local-first marketplace and central registry for reusable AI Agent Skills defined in the standard `SKILL.md` format.
+
+## Purpose
+Tsumu helps developers, AI engineers, and agent builders discover Agent Skills, inspect declared licenses, trace upstream source repositories, and verify version provenance across MCP-compatible coding agents (such as Claude Code, Cursor, OpenCode, and Codex).
+
+## Primary Pages
+- `/` — Homepage overview, registry search, figures, how-to steps, and provenance comparison.
+- `/explore` — Searchable catalog of published Agent Skills with tag, source, namespace, and license filters.
+- `/docs` — Interactive OpenAPI 3.1 reference for the Phase 1 Registry REST API.
+
+## Public API
+- `GET /api/v1/skills` — Full-text search over published skills with cursor pagination.
+- `GET /api/v1/skills/:namespace/:slug` — Canonical skill metadata, publisher attribution, tags, sources, and latest version.
+- `GET /api/v1/skills/:namespace/:slug/sources` — Active discovery and repository references.
+- `GET /api/v1/skills/:namespace/:slug/versions` — Version history and immutability flags.
+- `GET /api/v1/tags` — Normalized tags and published skill counts.
+- `GET /api/openapi.json` — OpenAPI 3.1 JSON schema generated from Zod contracts.
+
+## Core Principles
+- Preserves the upstream Agent Skills `SKILL.md` format without proprietary replacements.
+- Keeps discovery listings separate from original source repositories and pinned commit SHAs.
+- Preserves declared license strings verbatim and marks missing licenses as undeclared.
+- Never executes third-party scripts while parsing or indexing.
+
+## Source & License
+- Repository: https://github.com/Vynxvoid/Tsumu
+- License: Apache 2.0

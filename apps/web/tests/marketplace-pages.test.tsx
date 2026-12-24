@@ -185,9 +185,8 @@ beforeEach(() => {
 });
 
 describe("Homepage", () => {
-  it("renders real registry skills, tags, and search entry points", async () => {
+  it("renders registry figures, search entry points, and MCP command box", async () => {
     searchMock.mockResolvedValue(listResponse);
-    tagsMock.mockResolvedValue(publicTags);
 
     render(await HomePage());
 
@@ -196,42 +195,36 @@ describe("Homepage", () => {
     );
     expect(screen.getByRole("search")).toBeTruthy();
     expect(screen.getByLabelText("Search the registry")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /hello-skill/ }).getAttribute("href")).toBe(
-      "/skills/acme/hello-skill",
-    );
-    expect(
-      screen.getAllByText("A hello world skill for testing search and registry.").length,
-    ).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: /Testing/ }).getAttribute("href")).toBe(
-      "/explore?tag=testing",
-    );
-    expect(screen.queryByText("Unused")).toBeNull();
+    expect(screen.getByText("# skill sources (GitHub, skills.sh, community)")).toBeTruthy();
+    expect(screen.getByText("# published skills")).toBeTruthy();
+    expect(screen.getByText("# declared licenses")).toBeTruthy();
+    expect(screen.getByText("# single mcp for all agents")).toBeTruthy();
+    expect(screen.getByLabelText("3")).toBeTruthy();
+    expect(screen.getAllByLabelText("1").length).toBeGreaterThanOrEqual(2);
   });
 
-  it("renders honest empty states when the registry has no public entries", async () => {
+  it("defaults published skills and licenses to 0 when registry is empty", async () => {
     searchMock.mockResolvedValue({
       items: [],
-      page: { limit: 6, has_more: false, next_cursor: null },
+      page: { limit: 100, has_more: false, next_cursor: null },
     });
-    tagsMock.mockResolvedValue([]);
 
     render(await HomePage());
 
-    expect(screen.getByText("No published skills yet")).toBeTruthy();
+    expect(screen.getAllByLabelText("0").length).toBe(2);
+    expect(screen.getByText("# published skills")).toBeTruthy();
     expect(
       screen.getByRole("img", { name: "Interactive ASCII rendering of the Tsumu logo mark" }),
     ).toBeTruthy();
-    expect(screen.queryByText(/Registry database is unavailable/i)).toBeNull();
   });
 
-  it("renders an error state rather than a false empty state when the registry fails", async () => {
+  it("shows 0 skills with an offline note when the registry fails", async () => {
     searchMock.mockRejectedValue(new Error("db down"));
-    tagsMock.mockRejectedValue(new Error("db down"));
 
     render(await HomePage());
 
-    expect(screen.getByText("Registry database is unavailable")).toBeTruthy();
-    expect(screen.queryByText("No published skills yet")).toBeNull();
+    expect(screen.getAllByLabelText("0").length).toBe(2);
+    expect(screen.getByText("# published skills (registry offline)")).toBeTruthy();
   });
 });
 

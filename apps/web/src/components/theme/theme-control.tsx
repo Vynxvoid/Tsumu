@@ -1,107 +1,116 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  THEME_STORAGE_KEY,
-  applyResolvedTheme,
-  isThemePreference,
-  resolveTheme,
-  type ResolvedTheme,
-  type ThemePreference,
-} from "@/lib/theme";
-import { MonitorIcon, MoonIcon, SunIcon } from "@/components/ui/icons";
+import { applyResolvedTheme, type ResolvedTheme } from "@/lib/theme";
+import { MoonIcon, SunIcon } from "@/components/ui/icons";
 
-function currentSystemPrefersDark(): boolean {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+function currentSystemTheme(): ResolvedTheme {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "light";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-const OPTIONS: Array<{ value: ThemePreference; label: string }> = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-  { value: "system", label: "System" },
-];
+type ViewTransitionLike = {
+  ready: Promise<void>;
+};
+
+type DocumentWithTransition = Document & {
+  startViewTransition?: (callback: () => void) => ViewTransitionLike;
+};
 
 export function ThemeControl() {
-  const [preference, setPreference] = useState<ThemePreference>("system");
-  const preferenceRef = useRef<ThemePreference>("system");
+  const [theme, setTheme] = useState<ResolvedTheme>("light");
+  const overriddenRef = useRef(false);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    let stored: ThemePreference = "system";
-    try {
-      const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
-      if (isThemePreference(raw)) stored = raw;
-    } catch {
-      stored = "system";
-    }
-
-    preferenceRef.current = stored;
-    setPreference(stored);
-
-    const sync = (next: ThemePreference) => {
-      applyResolvedTheme(resolveTheme(next, currentSystemPrefersDark()));
-    };
-    sync(stored);
+    const initial = currentSystemTheme();
+    overriddenRef.current = false;
+    setTheme(initial);
+    applyResolvedTheme(initial);
 
     const media =
       typeof window.matchMedia === "function"
         ? window.matchMedia("(prefers-color-scheme: dark)")
         : null;
-    const onSystemChange = () => {
-      if (preferenceRef.current === "system") sync("system");
+    const onSystemChange = (event: MediaQueryListEvent) => {
+      if (overriddenRef.current) return;
+      const next: ResolvedTheme = event.matches ? "dark" : "light";
+      setTheme(next);
+      applyResolvedTheme(next);
     };
     media?.addEventListener?.("change", onSystemChange);
 
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== THEME_STORAGE_KEY) return;
-      const next: ThemePreference = isThemePreference(event.newValue) ? event.newValue : "system";
-      preferenceRef.current = next;
-      setPreference(next);
-      sync(next);
-    };
-    window.addEventListener("storage", onStorage);
-
     return () => {
       media?.removeEventListener?.("change", onSystemChange);
-      window.removeEventListener("storage", onStorage);
     };
   }, []);
 
-  function select(next: ThemePreference) {
-    preferenceRef.current = next;
-    setPreference(next);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      // Storage can be unavailable in private contexts; the theme still applies for this tab.
+  function toggleTheme() {
+    const next: ResolvedTheme = theme === "dark" ? "light" : "dark";
+    overriddenRef.current = true;
+
+    const commit = () => {
+      setTheme(next);
+      applyResolvedTheme(next);
+    };
+
+    const reducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const doc = document as DocumentWithTransition;
+    const btn = buttonRef.current;
+
+    if (reducedMotion || typeof doc.startViewTransition !== "function" || !btn) {
+      commit();
+      return;
     }
-    const resolved: ResolvedTheme = resolveTheme(next, currentSystemPrefersDark());
-    applyResolvedTheme(resolved);
+
+    const rect = btn.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+
+    const transition = doc.startViewTransition(() => {
+      commit();
+    });
+
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`],
+          },
+          {
+            duration: 420,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          },
+        );
+      })
+      .catch(() => {
+        // Transition aborted or unsupported; theme is already applied.
+      });
   }
 
+  const isDark = theme === "dark";
+
   return (
-    <fieldset className="theme-control">
-      <legend className="visually-hidden">Color theme</legend>
-      <div className="theme-control__options">
-        {OPTIONS.map((option) => (
-          <label className="theme-control__option" key={option.value} title={option.label}>
-            <input
-              className="theme-control__input"
-              type="radio"
-              name="tsumu-theme"
-              value={option.value}
-              checked={preference === option.value}
-              onChange={() => select(option.value)}
-            />
-            <span className="theme-control__icon">
-              {option.value === "light" ? <SunIcon /> : null}
-              {option.value === "dark" ? <MoonIcon /> : null}
-              {option.value === "system" ? <MonitorIcon /> : null}
-              <span className="visually-hidden">{option.label}</span>
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <button
+      ref={buttonRef}
+      type="button"
+      className="theme-toggle"
+      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-pressed={isDark}
+      title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      onClick={toggleTheme}
+    >
+      <span className="theme-toggle__icon" aria-hidden="true">
+        {isDark ? <MoonIcon /> : <SunIcon />}
+      </span>
+      <span className="theme-toggle__label">{isDark ? "Dark" : "Light"}</span>
+    </button>
   );
 }
