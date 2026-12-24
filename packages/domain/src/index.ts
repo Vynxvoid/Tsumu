@@ -73,18 +73,31 @@ function normalizeSourceIdentity(source: {
   };
 }
 
-function encodeCursor(payload: { sort: string; createdAt: string; id: string }): string {
+type CursorPayload = {
+  sort: string;
+  createdAt: string;
+  id: string;
+  orderAt?: string;
+};
+
+function encodeCursor(payload: CursorPayload): string {
   return Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
 }
 
-function decodeCursor(cursor: string): { sort: string; createdAt: string; id: string } {
+function decodeCursor(cursor: string): CursorPayload {
   try {
     const parsed = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")) as unknown;
     if (!parsed || typeof parsed !== "object") throw new Error("bad");
     const p = parsed as Record<string, unknown>;
     if (typeof p.createdAt !== "string" || typeof p.id !== "string" || typeof p.sort !== "string")
       throw new Error("bad");
-    return { sort: p.sort, createdAt: p.createdAt, id: p.id };
+    if (p.orderAt !== undefined && typeof p.orderAt !== "string") throw new Error("bad");
+    return {
+      sort: p.sort,
+      createdAt: p.createdAt,
+      id: p.id,
+      ...(typeof p.orderAt === "string" ? { orderAt: p.orderAt } : {}),
+    };
   } catch {
     throw badRequest("Invalid cursor", [
       { field: "cursor", code: "INVALID_CURSOR", message: "Cursor is malformed" },
@@ -769,10 +782,12 @@ export class RegistryService {
       if (hasQuery) {
         const rankNum = Number(c.sort);
         const safeRank = Number.isFinite(rankNum) ? rankNum : 0;
+        const cursorOrderAt = c.orderAt ?? cursorCreated;
         conditions.push(sql`(
           (${rankExpr} < ${safeRank})
-          OR (${rankExpr} = ${safeRank} AND ${skills.createdAt} < ${cursorCreated}::timestamptz)
-          OR (${rankExpr} = ${safeRank} AND ${skills.createdAt} = ${cursorCreated}::timestamptz AND ${skills.id} < ${c.id}::uuid)
+          OR (${rankExpr} = ${safeRank} AND coalesce(${skills.publishedAt}, ${skills.createdAt}) < ${cursorOrderAt}::timestamptz)
+          OR (${rankExpr} = ${safeRank} AND coalesce(${skills.publishedAt}, ${skills.createdAt}) = ${cursorOrderAt}::timestamptz AND ${skills.createdAt} < ${cursorCreated}::timestamptz)
+          OR (${rankExpr} = ${safeRank} AND coalesce(${skills.publishedAt}, ${skills.createdAt}) = ${cursorOrderAt}::timestamptz AND ${skills.createdAt} = ${cursorCreated}::timestamptz AND ${skills.id} < ${c.id}::uuid)
         )`);
       } else {
         const cursorDate = c.sort;
@@ -904,6 +919,7 @@ export class RegistryService {
         sort: hasQuery ? String(last.rank) : (last.publishedAt ?? last.createdAt).toISOString(),
         createdAt: last.createdAt.toISOString(),
         id: last.id,
+        ...(hasQuery ? { orderAt: (last.publishedAt ?? last.createdAt).toISOString() } : {}),
       });
     }
 

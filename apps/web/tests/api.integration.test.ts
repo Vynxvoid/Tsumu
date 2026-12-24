@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { sql } from "drizzle-orm";
 import { setupTestDb, teardownTestDb, setTestEnv, resetData } from "./helpers";
 
 let ctx: Awaited<ReturnType<typeof setupTestDb>>;
@@ -389,6 +390,76 @@ describe("API integration", () => {
     expect(page2.items.length).toBe(1);
     const ids = [...page1.items.map((i: any) => i.id), ...page2.items.map((i: any) => i.id)];
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("paginates ranked queries by publication time without skipping tied ranks", async () => {
+    const h = await loadHandlers();
+    const slugs = ["cursorcheck-a", "cursorcheck-b", "cursorcheck-c"] as const;
+    const ids: Record<string, string> = {};
+
+    for (const slug of slugs) {
+      const createRes = await h.adminSkills.POST(
+        req("http://localhost/api/v1/admin/skills", {
+          method: "POST",
+          body: JSON.stringify({
+            ...sampleSkill,
+            slug,
+            metadata: {
+              ...sampleSkill.metadata,
+              name: slug,
+              description: "cursorcheck pagination skill",
+            },
+            sources: [
+              {
+                ...sampleSkill.sources[0],
+                sourceUrl: `https://github.com/example/repo/tree/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/skills/${slug}`,
+                directoryPath: `skills/${slug}`,
+              },
+            ],
+          }),
+          headers: ADMIN,
+        }),
+      );
+      const created = await createRes.json();
+      ids[slug] = created.skill.id;
+      await h.adminStatus.PATCH(
+        req(`http://localhost/api/v1/admin/skills/${created.skill.id}/status`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: "published" }),
+          headers: ADMIN,
+        }),
+        { params: Promise.resolve({ skillId: created.skill.id }) } as any,
+      );
+    }
+
+    // Order by publishedAt desc: A, B, C. Order by createdAt desc: C, B, A.
+    // The old ranked cursor compared against createdAt only and skipped B and C.
+    await ctx.db.execute(
+      sql`UPDATE skills SET published_at = '2026-01-03T00:00:00Z', created_at = '2026-01-01T00:00:00Z' WHERE id = ${ids["cursorcheck-a"]}`,
+    );
+    await ctx.db.execute(
+      sql`UPDATE skills SET published_at = '2026-01-02T00:00:00Z', created_at = '2026-01-04T00:00:00Z' WHERE id = ${ids["cursorcheck-b"]}`,
+    );
+    await ctx.db.execute(
+      sql`UPDATE skills SET published_at = '2026-01-01T00:00:00Z', created_at = '2026-01-05T00:00:00Z' WHERE id = ${ids["cursorcheck-c"]}`,
+    );
+
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < 4; page += 1) {
+      const query = new URL("http://localhost/api/v1/skills");
+      query.searchParams.set("q", "pagination");
+      query.searchParams.set("limit", "1");
+      if (cursor) query.searchParams.set("cursor", cursor);
+      const response = await h.skills.GET(req(query.toString()));
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      seen.push(...body.items.map((item: any) => item.canonical_id));
+      cursor = body.page.has_more ? body.page.next_cursor : null;
+      if (!cursor) break;
+    }
+
+    expect(seen).toEqual(["acme/cursorcheck-a", "acme/cursorcheck-b", "acme/cursorcheck-c"]);
   });
 
   it("validate endpoint returns parser diagnostics and requires admin", async () => {

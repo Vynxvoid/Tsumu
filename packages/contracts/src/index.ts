@@ -219,3 +219,133 @@ export interface PublicSkillListResponse {
   items: PublicSkillListItem[];
   page: PageInfo;
 }
+
+export const pageInfoSchema = z.object({
+  limit: z.number().int().min(1).max(100),
+  has_more: z.boolean(),
+  next_cursor: z.string().nullable(),
+});
+
+export const publicSkillListResponseSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      canonical_id: z.string(),
+      name: z.string(),
+      description: z.string(),
+      status: skillStatusSchema,
+      license_declared: z.string().nullable(),
+      compatibility: z.string().nullable(),
+      tags: z.array(z.string()),
+      latest_version: z
+        .object({
+          version_label: z.string(),
+          version_kind: versionKindSchema,
+          is_immutable: z.boolean(),
+        })
+        .nullable(),
+      primary_source: z
+        .object({
+          provider: sourceProviderSchema,
+          source_url: urlSchema,
+          repository_url: urlSchema.nullable(),
+          directory_path: z.string().nullable(),
+          ref_type: refTypeSchema,
+          ref_value: z.string().nullable(),
+        })
+        .nullable(),
+      created_at: z.string(),
+      updated_at: z.string(),
+    }),
+  ),
+  page: pageInfoSchema,
+});
+
+export const publicSkillSourceSchema = z.object({
+  id: z.string(),
+  provider: sourceProviderSchema,
+  source_url: urlSchema,
+  repository_url: urlSchema.nullable(),
+  directory_path: z.string().nullable(),
+  ref_type: refTypeSchema,
+  ref_value: z.string().nullable(),
+  is_primary: z.boolean(),
+  last_seen_at: z.string().nullable(),
+  created_at: z.string(),
+});
+export type PublicSkillSource = z.infer<typeof publicSkillSourceSchema>;
+
+export const publicSkillDetailSchema = z.object({
+  id: z.string(),
+  canonical_id: z.string(),
+  namespace: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  description: z.string(),
+  status: skillStatusSchema,
+  license_declared: z.string().nullable(),
+  compatibility: z.string().nullable(),
+  metadata: z.record(z.string(), z.string()),
+  allowed_tools: z.string().nullable(),
+  raw_frontmatter: z.record(z.string(), z.unknown()).nullable(),
+  publisher: z
+    .object({
+      slug: z.string(),
+      display_name: z.string(),
+      publisher_type: publisherTypeSchema,
+      homepage_url: urlSchema.nullable(),
+    })
+    .nullable(),
+  tags: z.array(z.string()),
+  sources: z.array(publicSkillSourceSchema.extend({ is_active: z.boolean() })),
+  latest_version: z
+    .object({
+      version_label: z.string(),
+      version_kind: versionKindSchema,
+      is_immutable: z.boolean(),
+      created_at: z.string(),
+    })
+    .nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+  published_at: z.string().nullable(),
+});
+export type PublicSkillDetail = z.infer<typeof publicSkillDetailSchema>;
+export type PublicSkillDetailSource = PublicSkillDetail["sources"][number];
+
+export const publicSkillDetailResponseSchema = z.object({
+  skill: publicSkillDetailSchema,
+});
+
+export const publicSkillVersionSchema = z.object({
+  id: z.string(),
+  version_label: z.string(),
+  version_kind: versionKindSchema,
+  source_id: z.string().nullable(),
+  source_commit_sha: z.string().nullable(),
+  content_sha256: z.string().nullable(),
+  is_immutable: z.boolean(),
+  release_notes: z.string().nullable(),
+  manifest: z.record(z.string(), z.unknown()),
+  created_at: z.string(),
+});
+export type PublicSkillVersion = z.infer<typeof publicSkillVersionSchema>;
+
+export const publicSkillVersionsResponseSchema = z.object({
+  items: z.array(publicSkillVersionSchema),
+});
+
+export const publicSkillSourcesResponseSchema = z.object({
+  items: z.array(publicSkillSourceSchema),
+});
+
+export const tagSummarySchema = z.object({
+  slug: tagSlugSchema,
+  label: z.string(),
+  skill_count: z.number().int().nonnegative(),
+});
+export type TagSummary = z.infer<typeof tagSummarySchema>;
+
+export const tagListResponseSchema = z.object({
+  items: z.array(tagSummarySchema),
+});

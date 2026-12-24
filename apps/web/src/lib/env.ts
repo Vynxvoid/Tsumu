@@ -18,6 +18,18 @@ const envSchema = z.object({
     .min(1024)
     .max(10 * 1024 * 1024)
     .default(1048576),
+  TSUMU_SITE_URL: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z
+      .string()
+      .trim()
+      .url()
+      .refine((value) => {
+        const protocol = new URL(value).protocol;
+        return protocol === "http:" || protocol === "https:";
+      }, "TSUMU_SITE_URL must use http or https")
+      .optional(),
+  ),
 });
 
 export type Env = z.infer<typeof envSchema>;
